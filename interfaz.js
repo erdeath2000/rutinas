@@ -141,7 +141,10 @@ document.addEventListener("DOMContentLoaded", () => {
           <input type="text" placeholder="12" value="${escaparHtml(fila.repeticiones)}" data-campo="repeticiones" aria-label="Repeticiones" />
           <input type="text" placeholder="45s" value="${escaparHtml(fila.duracion)}" data-campo="duracion" aria-label="Duración" />
           <input type="text" placeholder="60s" value="${escaparHtml(fila.descanso)}" data-campo="descanso" aria-label="Descanso" />
-          <button type="button" class="boton-eliminar-fila" data-accion="eliminar-fila" data-ejercicio-id="${ejercicio.id}" data-indice-fila="${indiceFila}" title="Quitar fila">
+          <button type="button" class="boton-duplicar-fila" data-accion="duplicar-fila" data-ejercicio-id="${ejercicio.id}" data-indice-fila="${indiceFila}" title="Duplicar serie" aria-label="Duplicar serie">
+            ⧉
+          </button>
+          <button type="button" class="boton-eliminar-fila" data-accion="eliminar-fila" data-ejercicio-id="${ejercicio.id}" data-indice-fila="${indiceFila}" title="Quitar fila" aria-label="Quitar fila">
             ×
           </button>
         </div>
@@ -231,18 +234,29 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Duración</span>
             <span>Descanso</span>
             <span></span>
+            <span></span>
           </div>
 
           ${construirFilasNivelHtml(ejercicio, nivelActual)}
 
-          <button
-            type="button"
-            class="boton-agregar-fila"
-            data-accion="agregar-fila"
-            data-ejercicio-id="${ejercicio.id}"
-          >
-            + Añadir serie al Nivel ${nivelActual.numero}
-          </button>
+          <div class="acciones-nivel-pie">
+            <button
+              type="button"
+              class="boton-agregar-fila"
+              data-accion="agregar-fila"
+              data-ejercicio-id="${ejercicio.id}"
+            >
+              + Serie vacía
+            </button>
+            <button
+              type="button"
+              class="boton-duplicar-ultima"
+              data-accion="duplicar-ultima-fila"
+              data-ejercicio-id="${ejercicio.id}"
+            >
+              ⧉ Duplicar última
+            </button>
+          </div>
         </div>
       `;
 
@@ -393,6 +407,20 @@ document.addEventListener("DOMContentLoaded", () => {
           nivelActual.filas.push(
             LogicaRutinas.crearFilaVacia(nivelActual.filas.length + 1)
           );
+        }
+      } else if (accion === "duplicar-fila") {
+        const nivelActual = ejercicio.niveles.find(
+          (n) => n.numero === ejercicio.nivelActivo
+        );
+        if (nivelActual) {
+          LogicaRutinas.duplicarFila(nivelActual, Number(indiceFila));
+        }
+      } else if (accion === "duplicar-ultima-fila") {
+        const nivelActual = ejercicio.niveles.find(
+          (n) => n.numero === ejercicio.nivelActivo
+        );
+        if (nivelActual && nivelActual.filas.length > 0) {
+          LogicaRutinas.duplicarFila(nivelActual, nivelActual.filas.length - 1);
         }
       } else if (accion === "eliminar-fila") {
         const nivelActual = ejercicio.niveles.find(

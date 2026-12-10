@@ -103,6 +103,28 @@ const LogicaRutinas = (() => {
   }
 
   /**
+   * Duplica una fila existente copiando peso, repeticiones, duración y descanso.
+   * @param {Object} nivel
+   * @param {number} indiceFila
+   */
+  function duplicarFila(nivel, indiceFila) {
+    const filaOrigen = nivel.filas[indiceFila];
+    if (!filaOrigen) {
+      throw new Error("No se encontró la serie a duplicar.");
+    }
+
+    const nuevaFila = {
+      serie: String(nivel.filas.length + 1),
+      peso: filaOrigen.peso,
+      repeticiones: filaOrigen.repeticiones,
+      duracion: filaOrigen.duracion,
+      descanso: filaOrigen.descanso
+    };
+
+    nivel.filas.splice(indiceFila + 1, 0, nuevaFila);
+  }
+
+  /**
    * Valida los datos mínimos de una rutina antes de guardar.
    * @param {Object} rutina
    */
@@ -130,6 +152,7 @@ const LogicaRutinas = (() => {
 
   return {
     crearFilaVacia,
+    duplicarFila,
     crearEjercicioNuevo,
     crearRutinaNueva,
     agregarNivelAEjercicio,

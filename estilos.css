@@ -439,7 +439,7 @@ input:focus {
 .tabla-5-columnas-cabecera,
 .fila-5-columnas {
   display: grid;
-  grid-template-columns: 0.7fr 1.05fr 0.85fr 1fr 1fr 26px;
+  grid-template-columns: 0.65fr 1fr 0.8fr 0.95fr 0.95fr 26px 26px;
   gap: 4px;
   align-items: center;
 }
@@ -466,6 +466,20 @@ input:focus {
   min-width: 0;
 }
 
+.boton-duplicar-fila {
+  background-color: var(--acero-claro);
+  color: var(--disco);
+  border: 1px solid var(--borde-hierro);
+  font-size: 0.85rem;
+  font-weight: 800;
+  width: 26px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+}
+
 .boton-eliminar-fila {
   background-color: transparent;
   color: #f87171;
@@ -479,18 +493,37 @@ input:focus {
   border-radius: 3px;
 }
 
+.acciones-nivel-pie {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 .boton-agregar-fila {
   background-color: var(--acero-claro);
   color: var(--tiza);
   border: 1px solid var(--borde-hierro);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 9px;
+  padding: 9px 6px;
   border-radius: 3px;
   width: 100%;
-  margin-top: 2px;
+}
+
+.boton-duplicar-ultima {
+  background-color: transparent;
+  color: var(--disco);
+  border: 1px solid var(--disco);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 9px 6px;
+  border-radius: 3px;
+  width: 100%;
 }
 
 /* Barra inferior fija de guardado */
