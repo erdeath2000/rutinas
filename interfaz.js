@@ -24,6 +24,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const listaEjerciciosEditor = document.getElementById("lista-ejercicios-editor");
   const botonAgregarEjercicio = document.getElementById("boton-agregar-ejercicio");
   const botonCancelarEdicion = document.getElementById("boton-cancelar-edicion");
+  const botonExportar = document.getElementById("boton-exportar");
+  const botonImportar = document.getElementById("boton-importar");
+  const inputImportarRutinas = document.getElementById("input-importar-rutinas");
   const contenedorToast = document.getElementById("contenedor-toast");
 
   /**
@@ -460,6 +463,60 @@ document.addEventListener("DOMContentLoaded", () => {
       volverAPrincipal();
       mostrarNotificacion(
         estado.esEdicion ? "Rutina actualizada." : "Rutina creada correctamente.",
+        "exito"
+      );
+    } catch (error) {
+      mostrarNotificacion(error.message, "error");
+    }
+  });
+
+  // Exportar rutinas a archivo JSON
+  botonExportar.addEventListener("click", () => {
+    try {
+      const contenidoJson = AlmacenamientoRutinas.exportarRutinasComoJson(estado.rutinas);
+      const blob = new Blob([contenidoJson], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const fecha = new Date().toISOString().slice(0, 10);
+
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = `rutinas-respaldo-${fecha}.json`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      URL.revokeObjectURL(url);
+
+      mostrarNotificacion("Copia exportada correctamente.", "exito");
+    } catch (error) {
+      mostrarNotificacion(error.message, "error");
+    }
+  });
+
+  // Abrir selector de archivo para importar rutinas
+  botonImportar.addEventListener("click", () => {
+    inputImportarRutinas.value = "";
+    inputImportarRutinas.click();
+  });
+
+  inputImportarRutinas.addEventListener("change", async (evento) => {
+    const archivo = evento.target.files?.[0];
+    if (!archivo) return;
+
+    try {
+      const texto = await archivo.text();
+      const rutinasImportadas = AlmacenamientoRutinas.parsearArchivoRutinas(texto);
+
+      estado.rutinas = AlmacenamientoRutinas.combinarRutinas(
+        estado.rutinas,
+        rutinasImportadas
+      );
+      AlmacenamientoRutinas.guardarRutinas(estado.rutinas);
+      renderizarListaRutinas();
+
+      mostrarNotificacion(
+        `Importadas ${rutinasImportadas.length} ${
+          rutinasImportadas.length === 1 ? "rutina" : "rutinas"
+        }.`,
         "exito"
       );
     } catch (error) {

@@ -219,6 +219,13 @@ button:active {
 }
 
 /* Lista de Rutinas (Pantalla Principal) */
+.barra-respaldo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 .lista-rutinas {
   display: flex;
   flex-direction: column;

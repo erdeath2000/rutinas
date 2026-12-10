@@ -32,6 +32,21 @@
 
     <!-- Vista Principal: Lista de Rutinas -->
     <main id="vista-principal" class="vista activa">
+      <section class="barra-respaldo" aria-label="Copia de seguridad">
+        <button type="button" id="boton-exportar" class="boton-secundario">
+          Exportar JSON
+        </button>
+        <button type="button" id="boton-importar" class="boton-secundario">
+          Importar JSON
+        </button>
+        <input
+          type="file"
+          id="input-importar-rutinas"
+          accept=".json,application/json"
+          class="oculto"
+        />
+      </section>
+
       <section id="lista-rutinas" class="lista-rutinas"></section>
 
       <section id="estado-vacio" class="estado-vacio oculto">
