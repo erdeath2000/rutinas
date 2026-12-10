@@ -1,0 +1,140 @@
+/**
+ * Módulo de lógica de negocio para rutinas, ejercicios y niveles.
+ */
+const LogicaRutinas = (() => {
+  /**
+   * Genera un identificador único legible.
+   * @param {string} prefijo
+   * @returns {string}
+   */
+  function generarId(prefijo = "id") {
+    return `${prefijo}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  /**
+   * Crea una fila con las 5 columnas obligatorias del ejercicio.
+   * @param {number|string} numeroSerie
+   * @returns {Object}
+   */
+  function crearFilaVacia(numeroSerie = "1") {
+    return {
+      serie: String(numeroSerie),
+      peso: "",
+      repeticiones: "",
+      duracion: "",
+      descanso: ""
+    };
+  }
+
+  /**
+   * Crea un nivel numerado con una fila inicial.
+   * @param {number} numero
+   * @returns {Object}
+   */
+  function crearNivel(numero = 1) {
+    return {
+      numero,
+      filas: [crearFilaVacia("1")]
+    };
+  }
+
+  /**
+   * Crea un ejercicio nuevo. Por defecto solo incluye el Nivel 1.
+   * @param {string} nombre
+   * @returns {Object}
+   */
+  function crearEjercicioNuevo(nombre = "") {
+    return {
+      id: generarId("ej"),
+      nombre,
+      nivelActivo: 1,
+      niveles: [crearNivel(1)]
+    };
+  }
+
+  /**
+   * Crea la estructura base de una rutina nueva.
+   * @returns {Object}
+   */
+  function crearRutinaNueva() {
+    const ahora = new Date().toISOString();
+    return {
+      id: generarId("rut"),
+      nombre: "",
+      descripcion: "",
+      fechaCreacion: ahora,
+      fechaActualizacion: ahora,
+      ejercicios: [crearEjercicioNuevo()]
+    };
+  }
+
+  /**
+   * Añade el siguiente nivel consecutivo (Nivel 2, Nivel 3, ...) a un ejercicio.
+   * @param {Object} ejercicio
+   * @returns {Object} El nuevo nivel creado.
+   */
+  function agregarNivelAEjercicio(ejercicio) {
+    const siguienteNumero = ejercicio.niveles.length + 1;
+    const nuevoNivel = crearNivel(siguienteNumero);
+    ejercicio.niveles.push(nuevoNivel);
+    ejercicio.nivelActivo = siguienteNumero;
+    return nuevoNivel;
+  }
+
+  /**
+   * Elimina un nivel de un ejercicio y renumera los restantes para mantener 1..N.
+   * @param {Object} ejercicio
+   * @param {number} numeroNivel
+   */
+  function eliminarNivelDeEjercicio(ejercicio, numeroNivel) {
+    if (ejercicio.niveles.length <= 1) {
+      throw new Error("Cada ejercicio debe conservar al menos el Nivel 1.");
+    }
+    ejercicio.niveles = ejercicio.niveles
+      .filter((nivel) => nivel.numero !== numeroNivel)
+      .map((nivel, indice) => ({
+        ...nivel,
+        numero: indice + 1
+      }));
+
+    if (ejercicio.nivelActivo > ejercicio.niveles.length) {
+      ejercicio.nivelActivo = ejercicio.niveles.length;
+    }
+  }
+
+  /**
+   * Valida los datos mínimos de una rutina antes de guardar.
+   * @param {Object} rutina
+   */
+  function validarRutina(rutina) {
+    if (!rutina.nombre || !rutina.nombre.trim()) {
+      throw new Error("Escribe un nombre para la rutina.");
+    }
+    if (!Array.isArray(rutina.ejercicios) || rutina.ejercicios.length === 0) {
+      throw new Error("Añade al menos un ejercicio a la rutina.");
+    }
+    const ejercicioSinNombre = rutina.ejercicios.find((ej) => !ej.nombre || !ej.nombre.trim());
+    if (ejercicioSinNombre) {
+      throw new Error("Todos los ejercicios deben tener un nombre.");
+    }
+  }
+
+  /**
+   * Crea una copia profunda de un objeto para evitar mutaciones accidentales al editar.
+   * @param {Object} objeto
+   * @returns {Object}
+   */
+  function clonarObjeto(objeto) {
+    return JSON.parse(JSON.stringify(objeto));
+  }
+
+  return {
+    crearFilaVacia,
+    crearEjercicioNuevo,
+    crearRutinaNueva,
+    agregarNivelAEjercicio,
+    eliminarNivelDeEjercicio,
+    validarRutina,
+    clonarObjeto
+  };
+})();

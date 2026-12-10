@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b0b0c" />
+  <rect x="24" y="24" width="464" height="464" rx="80" fill="none" stroke="#2d2d33" stroke-width="12" />
+  <!-- Barra y discos estilo gimnasio -->
+  <rect x="86" y="240" width="340" height="32" rx="6" fill="#f4f4f5" />
+  <rect x="110" y="156" width="42" height="200" rx="8" fill="#f5b800" />
+  <rect x="66" y="192" width="32" height="128" rx="6" fill="#f5b800" />
+  <rect x="360" y="156" width="42" height="200" rx="8" fill="#f5b800" />
+  <rect x="414" y="192" width="32" height="128" rx="6" fill="#f5b800" />
+</svg>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0b0c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Bitácora de Entrenamiento</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icono.svg" />
+  <link rel="apple-touch-icon" href="icono.svg" />
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+  <div class="aplicacion">
+    <!-- Cabecera fija superior -->
+    <header class="cabecera">
+      <div class="cabecera-contenido">
+        <button id="boton-volver" class="boton-icono oculto" aria-label="Volver a rutinas">
+          ←
+        </button>
+        <h1 id="titulo-cabecera" class="titulo-cabecera">Mis Rutinas</h1>
+        <button id="boton-nueva-rutina-cabecera" class="boton-primario-pequeno">
+          + Nueva
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenedor de notificaciones -->
+    <div id="contenedor-toast" class="contenedor-toast" aria-live="polite"></div>
+
+    <!-- Vista Principal: Lista de Rutinas -->
+    <main id="vista-principal" class="vista activa">
+      <section id="lista-rutinas" class="lista-rutinas"></section>
+
+      <section id="estado-vacio" class="estado-vacio oculto">
+        <div class="marca-vacio">SIN REGISTROS</div>
+        <h2>No hay rutinas cargadas</h2>
+        <p>Crea tu primera rutina para registrar series, peso, repeticiones, duración y descanso por niveles.</p>
+        <button id="boton-crear-primera" class="boton-primario">
+          + CREAR RUTINA
+        </button>
+      </section>
+    </main>
+
+    <!-- Vista de Creación / Edición de Rutina -->
+    <main id="vista-editor" class="vista oculto">
+      <form id="formulario-rutina" class="formulario-rutina" novalidate>
+        <div class="tarjeta-datos-rutina">
+          <div class="campo-grupo">
+            <label for="nombre-rutina">Nombre de la rutina *</label>
+            <input
+              type="text"
+              id="nombre-rutina"
+              placeholder="Ej. Día de Pierna, Empuje..."
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div class="campo-grupo">
+            <label for="descripcion-rutina">Descripción o notas (opcional)</label>
+            <input
+              type="text"
+              id="descripcion-rutina"
+              placeholder="Ej. Enfoque en fuerza e hipertrofia"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="seccion-ejercicios-cabecera">
+          <h2>Ejercicios</h2>
+          <button type="button" id="boton-agregar-ejercicio" class="boton-secundario">
+            + Añadir ejercicio
+          </button>
+        </div>
+
+        <div id="lista-ejercicios-editor" class="lista-ejercicios-editor"></div>
+
+        <div class="barra-acciones-fija">
+          <button type="button" id="boton-cancelar-edicion" class="boton-fantasma">
+            Cancelar
+          </button>
+          <button type="submit" id="boton-guardar-rutina" class="boton-primario">
+            Guardar rutina
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Scripts modulares -->
+  <script src="almacenamiento.js"></script>
+  <script src="logicaRutinas.js"></script>
+  <script src="interfaz.js"></script>
+</body>
+</html>

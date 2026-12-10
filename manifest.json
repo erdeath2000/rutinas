@@ -1,0 +1,20 @@
+{
+  "name": "Bitácora de Entrenamiento",
+  "short_name": "Rutinas",
+  "description": "Registro de rutinas de gimnasio por ejercicios, series y niveles.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
