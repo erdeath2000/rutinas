@@ -5,12 +5,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const estado = {
     rutinas: [],
     rutinaEnEdicion: null,
-    esEdicion: false
+    esEdicion: false,
+    entrenoActivo: null
   };
 
   // Referencias del DOM
   const vistaPrincipal = document.getElementById("vista-principal");
   const vistaEditor = document.getElementById("vista-editor");
+  const vistaEntrenamiento = document.getElementById("vista-entrenamiento");
   const listaRutinasEl = document.getElementById("lista-rutinas");
   const estadoVacioEl = document.getElementById("estado-vacio");
   const tituloCabecera = document.getElementById("titulo-cabecera");
@@ -27,6 +29,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const botonExportar = document.getElementById("boton-exportar");
   const botonImportar = document.getElementById("boton-importar");
   const inputImportarRutinas = document.getElementById("input-importar-rutinas");
+  const cronometroSesionEl = document.getElementById("cronometro-sesion");
+  const contadorSeriesEl = document.getElementById("contador-series");
+  const barraProgresoRellenoEl = document.getElementById("barra-progreso-relleno");
+  const listaEjerciciosEntreno = document.getElementById("lista-ejercicios-entreno");
+  const panelDescansoEl = document.getElementById("panel-descanso");
+  const tiempoDescansoEl = document.getElementById("tiempo-descanso");
+  const botonSumarDescanso = document.getElementById("boton-sumar-descanso");
+  const botonSaltarDescanso = document.getElementById("boton-saltar-descanso");
+  const botonFinalizarEntreno = document.getElementById("boton-finalizar-entreno");
   const contenedorToast = document.getElementById("contenedor-toast");
 
   /**
@@ -57,18 +68,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Cambia entre la vista principal y la vista del editor.
-   * @param {"principal"|"editor"} vista
+   * Cambia entre la vista principal, el editor y el modo entrenamiento.
+   * @param {"principal"|"editor"|"entrenamiento"} vista
    */
   function cambiarVista(vista) {
-    const enEditor = vista === "editor";
-    vistaPrincipal.classList.toggle("oculto", enEditor);
-    vistaEditor.classList.toggle("oculto", !enEditor);
-    botonVolver.classList.toggle("oculto", !enEditor);
-    botonNuevaCabecera.classList.toggle("oculto", enEditor);
+    vistaPrincipal.classList.toggle("oculto", vista !== "principal");
+    vistaEditor.classList.toggle("oculto", vista !== "editor");
+    vistaEntrenamiento.classList.toggle("oculto", vista !== "entrenamiento");
 
-    if (enEditor) {
+    const enPrincipal = vista === "principal";
+    botonVolver.classList.toggle("oculto", enPrincipal);
+    botonNuevaCabecera.classList.toggle("oculto", !enPrincipal);
+
+    if (vista === "editor") {
       tituloCabecera.textContent = estado.esEdicion ? "Editar Rutina" : "Nueva Rutina";
+    } else if (vista === "entrenamiento" && estado.entrenoActivo) {
+      tituloCabecera.textContent = estado.entrenoActivo.rutina.nombre;
     } else {
       tituloCabecera.textContent = "Mis Rutinas";
     }
@@ -112,6 +127,9 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="etiqueta-meta">${totalNiveles} ${totalNiveles === 1 ? "nivel" : "niveles"} en total</span>
         </div>
         <div class="tarjeta-rutina-acciones">
+          <button type="button" class="boton-play-rutina" data-accion="play" data-id="${rutina.id}">
+            ▶ PLAY · ENTRENAR
+          </button>
           <button type="button" class="boton-secundario" data-accion="editar" data-id="${rutina.id}">
             Editar
           </button>
@@ -327,7 +345,211 @@ document.addEventListener("DOMContentLoaded", () => {
   botonNuevaCabecera.addEventListener("click", () => abrirEditor(null));
   botonCrearPrimera.addEventListener("click", () => abrirEditor(null));
 
+  /**
+   * Detiene los temporizadores activos de sesión y descanso.
+   */
+  function detenerTemporizadoresEntreno() {
+    if (!estado.entrenoActivo) return;
+    if (estado.entrenoActivo.intervaloCrono) {
+      clearInterval(estado.entrenoActivo.intervaloCrono);
+    }
+    if (estado.entrenoActivo.intervaloDescanso) {
+      clearInterval(estado.entrenoActivo.intervaloDescanso);
+    }
+  }
+
+  /**
+   * Inicia o reinicia la cuenta atrás del descanso tras completar una serie.
+   * @param {number} segundos
+   */
+  function iniciarDescanso(segundos) {
+    if (!estado.entrenoActivo) return;
+    if (estado.entrenoActivo.intervaloDescanso) {
+      clearInterval(estado.entrenoActivo.intervaloDescanso);
+    }
+
+    if (segundos <= 0) {
+      panelDescansoEl.classList.add("oculto");
+      return;
+    }
+
+    estado.entrenoActivo.descansoRestante = segundos;
+    tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(segundos);
+    panelDescansoEl.classList.remove("oculto");
+
+    estado.entrenoActivo.intervaloDescanso = setInterval(() => {
+      if (!estado.entrenoActivo) return;
+      estado.entrenoActivo.descansoRestante -= 1;
+
+      if (estado.entrenoActivo.descansoRestante <= 0) {
+        clearInterval(estado.entrenoActivo.intervaloDescanso);
+        estado.entrenoActivo.intervaloDescanso = null;
+        panelDescansoEl.classList.add("oculto");
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 100, 200]);
+        }
+        mostrarNotificacion("Descanso terminado. ¡Siguiente serie!", "exito");
+        return;
+      }
+
+      tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(
+        estado.entrenoActivo.descansoRestante
+      );
+    }, 1000);
+  }
+
+  /**
+   * Renderiza la vista de entrenamiento activo con progreso y serie actual.
+   */
+  function renderizarEntrenamiento() {
+    const entreno = estado.entrenoActivo;
+    if (!entreno) return;
+
+    let totalSeries = 0;
+    let seriesCompletadas = 0;
+    let clavePrimeraPendiente = null;
+
+    entreno.rutina.ejercicios.forEach((ej) => {
+      const nivelNum = entreno.nivelesSeleccionados.get(ej.id) || ej.niveles[0].numero;
+      const nivel = ej.niveles.find((n) => n.numero === nivelNum) || ej.niveles[0];
+      nivel.filas.forEach((_, idx) => {
+        const clave = `${ej.id}_n${nivel.numero}_f${idx}`;
+        totalSeries += 1;
+        if (entreno.completadas.has(clave)) {
+          seriesCompletadas += 1;
+        } else if (!clavePrimeraPendiente) {
+          clavePrimeraPendiente = clave;
+        }
+      });
+    });
+
+    contadorSeriesEl.textContent = `${seriesCompletadas} / ${totalSeries}`;
+    const porcentaje = totalSeries > 0 ? Math.round((seriesCompletadas / totalSeries) * 100) : 0;
+    barraProgresoRellenoEl.style.width = `${porcentaje}%`;
+
+    listaEjerciciosEntreno.innerHTML = "";
+
+    entreno.rutina.ejercicios.forEach((ej) => {
+      const nivelNum = entreno.nivelesSeleccionados.get(ej.id) || ej.niveles[0].numero;
+      const nivel = ej.niveles.find((n) => n.numero === nivelNum) || ej.niveles[0];
+
+      const pestanasHtml = ej.niveles
+        .map(
+          (n) => `
+          <button
+            type="button"
+            class="pestana-nivel ${n.numero === nivel.numero ? "activa" : ""}"
+            data-accion="entreno-nivel"
+            data-ejercicio-id="${ej.id}"
+            data-nivel="${n.numero}"
+          >
+            Nivel ${n.numero}
+          </button>
+        `
+        )
+        .join("");
+
+      const filasHtml = nivel.filas
+        .map((fila, idx) => {
+          const clave = `${ej.id}_n${nivel.numero}_f${idx}`;
+          const estaCompletada = entreno.completadas.has(clave);
+          const esActual = clave === clavePrimeraPendiente;
+          const claseEstado = estaCompletada ? "completada" : esActual ? "actual" : "";
+
+          return `
+            <div class="fila-entreno ${claseEstado}">
+              <span>${escaparHtml(fila.serie || String(idx + 1))}</span>
+              <span>${escaparHtml(fila.peso || "-")}</span>
+              <span>${escaparHtml(fila.repeticiones || "-")}</span>
+              <span>${escaparHtml(fila.duracion || "-")}</span>
+              <span>${escaparHtml(fila.descanso || "-")}</span>
+              <button
+                type="button"
+                class="boton-check-serie"
+                data-accion="toggle-serie"
+                data-clave="${clave}"
+                data-descanso="${escaparHtml(fila.descanso || "")}"
+                aria-label="Marcar serie como completada"
+              >
+                ${estaCompletada ? "✓" : ""}
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "tarjeta-ejercicio";
+      tarjeta.innerHTML = `
+        <div class="nivel-titulo-fila">
+          <span>${escaparHtml(ej.nombre)}</span>
+          ${
+            nivel.filas.some((_, i) => `${ej.id}_n${nivel.numero}_f${i}` === clavePrimeraPendiente)
+              ? `<span class="etiqueta-en-curso">EN CURSO</span>`
+              : ""
+          }
+        </div>
+        <div class="niveles-barra">${pestanasHtml}</div>
+        <div class="cabecera-entreno-tabla">
+          <span>Serie</span>
+          <span>Peso</span>
+          <span>Reps</span>
+          <span>Durac.</span>
+          <span>Desc.</span>
+          <span>Ok</span>
+        </div>
+        ${filasHtml}
+      `;
+
+      listaEjerciciosEntreno.appendChild(tarjeta);
+    });
+  }
+
+  /**
+   * Inicia el modo entrenamiento en vivo para una rutina.
+   * @param {Object} rutina
+   */
+  function iniciarEntrenamiento(rutina) {
+    try {
+      detenerTemporizadoresEntreno();
+      const nivelesSeleccionados = new Map();
+      rutina.ejercicios.forEach((ej) => {
+        nivelesSeleccionados.set(ej.id, ej.niveles[0]?.numero || 1);
+      });
+
+      estado.entrenoActivo = {
+        rutina: LogicaRutinas.clonarObjeto(rutina),
+        inicioMs: Date.now(),
+        intervaloCrono: null,
+        descansoRestante: 0,
+        intervaloDescanso: null,
+        completadas: new Set(),
+        nivelesSeleccionados
+      };
+
+      cronometroSesionEl.textContent = "00:00";
+      panelDescansoEl.classList.add("oculto");
+
+      estado.entrenoActivo.intervaloCrono = setInterval(() => {
+        if (!estado.entrenoActivo) return;
+        const segundos = Math.floor((Date.now() - estado.entrenoActivo.inicioMs) / 1000);
+        cronometroSesionEl.textContent = LogicaRutinas.formatearTiempo(segundos);
+      }, 1000);
+
+      renderizarEntrenamiento();
+      cambiarVista("entrenamiento");
+    } catch (error) {
+      mostrarNotificacion(error.message || "No se pudo iniciar la rutina.", "error");
+    }
+  }
+
   function volverAPrincipal() {
+    if (estado.entrenoActivo) {
+      const confirmar = window.confirm("¿Salir del entrenamiento en curso?");
+      if (!confirmar) return;
+      detenerTemporizadoresEntreno();
+      estado.entrenoActivo = null;
+    }
     estado.rutinaEnEdicion = null;
     cambiarVista("principal");
   }
@@ -343,7 +565,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const { accion, id } = boton.dataset;
 
     try {
-      if (accion === "editar") {
+      if (accion === "play") {
+        const rutina = estado.rutinas.find((r) => r.id === id);
+        if (!rutina) {
+          throw new Error("No se encontró la rutina seleccionada.");
+        }
+        iniciarEntrenamiento(rutina);
+      } else if (accion === "editar") {
         const rutina = estado.rutinas.find((r) => r.id === id);
         if (!rutina) {
           throw new Error("No se encontró la rutina seleccionada.");
@@ -550,6 +778,60 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       mostrarNotificacion(error.message, "error");
     }
+  });
+
+  // Eventos del modo entrenamiento activo
+  listaEjerciciosEntreno.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("button[data-accion]");
+    if (!boton || !estado.entrenoActivo) return;
+
+    const { accion, ejercicioId, nivel, clave, descanso } = boton.dataset;
+
+    try {
+      if (accion === "entreno-nivel") {
+        estado.entrenoActivo.nivelesSeleccionados.set(ejercicioId, Number(nivel));
+        renderizarEntrenamiento();
+      } else if (accion === "toggle-serie") {
+        if (estado.entrenoActivo.completadas.has(clave)) {
+          estado.entrenoActivo.completadas.delete(clave);
+        } else {
+          estado.entrenoActivo.completadas.add(clave);
+          const segDescanso = LogicaRutinas.parsearSegundosDescanso(descanso);
+          if (segDescanso > 0) {
+            iniciarDescanso(segDescanso);
+          }
+        }
+        renderizarEntrenamiento();
+      }
+    } catch (error) {
+      mostrarNotificacion(error.message, "error");
+    }
+  });
+
+  botonSumarDescanso.addEventListener("click", () => {
+    if (!estado.entrenoActivo) return;
+    estado.entrenoActivo.descansoRestante += 15;
+    tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(
+      estado.entrenoActivo.descansoRestante
+    );
+  });
+
+  botonSaltarDescanso.addEventListener("click", () => {
+    if (!estado.entrenoActivo) return;
+    if (estado.entrenoActivo.intervaloDescanso) {
+      clearInterval(estado.entrenoActivo.intervaloDescanso);
+      estado.entrenoActivo.intervaloDescanso = null;
+    }
+    panelDescansoEl.classList.add("oculto");
+  });
+
+  botonFinalizarEntreno.addEventListener("click", () => {
+    if (!estado.entrenoActivo) return;
+    const tiempoTotal = cronometroSesionEl.textContent;
+    detenerTemporizadoresEntreno();
+    estado.entrenoActivo = null;
+    cambiarVista("principal");
+    mostrarNotificacion(`Entrenamiento finalizado (${tiempoTotal}).`, "exito");
   });
 
   inicializar();
