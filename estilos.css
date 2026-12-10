@@ -596,7 +596,7 @@ input:focus {
 
 /* Vista de Entrenamiento Activo (PLAY) */
 #vista-entrenamiento {
-  padding-bottom: 145px;
+  padding-bottom: 86px;
 }
 
 .panel-progreso-entreno {
@@ -742,27 +742,6 @@ input:focus {
   flex-direction: column;
   gap: 8px;
   z-index: 30;
-}
-
-.panel-descanso {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--acero);
-  border: 1px solid var(--disco);
-  border-radius: var(--radio);
-  padding: 8px 12px;
-}
-
-.valor-descanso {
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: var(--disco);
-}
-
-.descanso-controles {
-  display: flex;
-  gap: 6px;
 }
 
 .boton-ancho-completo {

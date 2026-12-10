@@ -33,10 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const contadorSeriesEl = document.getElementById("contador-series");
   const barraProgresoRellenoEl = document.getElementById("barra-progreso-relleno");
   const listaEjerciciosEntreno = document.getElementById("lista-ejercicios-entreno");
-  const panelDescansoEl = document.getElementById("panel-descanso");
-  const tiempoDescansoEl = document.getElementById("tiempo-descanso");
-  const botonSumarDescanso = document.getElementById("boton-sumar-descanso");
-  const botonSaltarDescanso = document.getElementById("boton-saltar-descanso");
   const botonFinalizarEntreno = document.getElementById("boton-finalizar-entreno");
   const contenedorToast = document.getElementById("contenedor-toast");
 
@@ -346,56 +342,13 @@ document.addEventListener("DOMContentLoaded", () => {
   botonCrearPrimera.addEventListener("click", () => abrirEditor(null));
 
   /**
-   * Detiene los temporizadores activos de sesión y descanso.
+   * Detiene el cronómetro activo de la sesión.
    */
-  function detenerTemporizadoresEntreno() {
+  function detenerCronometroEntreno() {
     if (!estado.entrenoActivo) return;
     if (estado.entrenoActivo.intervaloCrono) {
       clearInterval(estado.entrenoActivo.intervaloCrono);
     }
-    if (estado.entrenoActivo.intervaloDescanso) {
-      clearInterval(estado.entrenoActivo.intervaloDescanso);
-    }
-  }
-
-  /**
-   * Inicia o reinicia la cuenta atrás del descanso tras completar una serie.
-   * @param {number} segundos
-   */
-  function iniciarDescanso(segundos) {
-    if (!estado.entrenoActivo) return;
-    if (estado.entrenoActivo.intervaloDescanso) {
-      clearInterval(estado.entrenoActivo.intervaloDescanso);
-    }
-
-    if (segundos <= 0) {
-      panelDescansoEl.classList.add("oculto");
-      return;
-    }
-
-    estado.entrenoActivo.descansoRestante = segundos;
-    tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(segundos);
-    panelDescansoEl.classList.remove("oculto");
-
-    estado.entrenoActivo.intervaloDescanso = setInterval(() => {
-      if (!estado.entrenoActivo) return;
-      estado.entrenoActivo.descansoRestante -= 1;
-
-      if (estado.entrenoActivo.descansoRestante <= 0) {
-        clearInterval(estado.entrenoActivo.intervaloDescanso);
-        estado.entrenoActivo.intervaloDescanso = null;
-        panelDescansoEl.classList.add("oculto");
-        if (navigator.vibrate) {
-          navigator.vibrate([200, 100, 200]);
-        }
-        mostrarNotificacion("Descanso terminado. ¡Siguiente serie!", "exito");
-        return;
-      }
-
-      tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(
-        estado.entrenoActivo.descansoRestante
-      );
-    }, 1000);
   }
 
   /**
@@ -468,7 +421,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 class="boton-check-serie"
                 data-accion="toggle-serie"
                 data-clave="${clave}"
-                data-descanso="${escaparHtml(fila.descanso || "")}"
                 aria-label="Marcar serie como completada"
               >
                 ${estaCompletada ? "✓" : ""}
@@ -511,7 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
    */
   function iniciarEntrenamiento(rutina) {
     try {
-      detenerTemporizadoresEntreno();
+      detenerCronometroEntreno();
       const nivelesSeleccionados = new Map();
       rutina.ejercicios.forEach((ej) => {
         nivelesSeleccionados.set(ej.id, ej.niveles[0]?.numero || 1);
@@ -521,14 +473,11 @@ document.addEventListener("DOMContentLoaded", () => {
         rutina: LogicaRutinas.clonarObjeto(rutina),
         inicioMs: Date.now(),
         intervaloCrono: null,
-        descansoRestante: 0,
-        intervaloDescanso: null,
         completadas: new Set(),
         nivelesSeleccionados
       };
 
       cronometroSesionEl.textContent = "00:00";
-      panelDescansoEl.classList.add("oculto");
 
       estado.entrenoActivo.intervaloCrono = setInterval(() => {
         if (!estado.entrenoActivo) return;
@@ -547,7 +496,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (estado.entrenoActivo) {
       const confirmar = window.confirm("¿Salir del entrenamiento en curso?");
       if (!confirmar) return;
-      detenerTemporizadoresEntreno();
+      detenerCronometroEntreno();
       estado.entrenoActivo = null;
     }
     estado.rutinaEnEdicion = null;
@@ -785,7 +734,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const boton = evento.target.closest("button[data-accion]");
     if (!boton || !estado.entrenoActivo) return;
 
-    const { accion, ejercicioId, nivel, clave, descanso } = boton.dataset;
+    const { accion, ejercicioId, nivel, clave } = boton.dataset;
 
     try {
       if (accion === "entreno-nivel") {
@@ -796,10 +745,6 @@ document.addEventListener("DOMContentLoaded", () => {
           estado.entrenoActivo.completadas.delete(clave);
         } else {
           estado.entrenoActivo.completadas.add(clave);
-          const segDescanso = LogicaRutinas.parsearSegundosDescanso(descanso);
-          if (segDescanso > 0) {
-            iniciarDescanso(segDescanso);
-          }
         }
         renderizarEntrenamiento();
       }
@@ -808,27 +753,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  botonSumarDescanso.addEventListener("click", () => {
-    if (!estado.entrenoActivo) return;
-    estado.entrenoActivo.descansoRestante += 15;
-    tiempoDescansoEl.textContent = LogicaRutinas.formatearTiempo(
-      estado.entrenoActivo.descansoRestante
-    );
-  });
-
-  botonSaltarDescanso.addEventListener("click", () => {
-    if (!estado.entrenoActivo) return;
-    if (estado.entrenoActivo.intervaloDescanso) {
-      clearInterval(estado.entrenoActivo.intervaloDescanso);
-      estado.entrenoActivo.intervaloDescanso = null;
-    }
-    panelDescansoEl.classList.add("oculto");
-  });
-
   botonFinalizarEntreno.addEventListener("click", () => {
     if (!estado.entrenoActivo) return;
     const tiempoTotal = cronometroSesionEl.textContent;
-    detenerTemporizadoresEntreno();
+    detenerCronometroEntreno();
     estado.entrenoActivo = null;
     cambiarVista("principal");
     mostrarNotificacion(`Entrenamiento finalizado (${tiempoTotal}).`, "exito");

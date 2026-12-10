@@ -125,32 +125,6 @@ const LogicaRutinas = (() => {
   }
 
   /**
-   * Convierte un texto de descanso (ej. "60s", "90", "1:30", "2m") a segundos.
-   * @param {string} texto
-   * @returns {number}
-   */
-  function parsearSegundosDescanso(texto) {
-    if (!texto || typeof texto !== "string") return 0;
-    const limpio = texto.trim().toLowerCase();
-    if (!limpio) return 0;
-
-    if (limpio.includes(":")) {
-      const [minStr, segStr] = limpio.split(":");
-      const min = parseInt(minStr, 10) || 0;
-      const seg = parseInt(segStr, 10) || 0;
-      return Math.max(0, min * 60 + seg);
-    }
-
-    const numero = parseFloat(limpio);
-    if (Number.isNaN(numero) || numero <= 0) return 0;
-
-    if (limpio.includes("m") && !limpio.includes("ms")) {
-      return Math.round(numero * 60);
-    }
-    return Math.round(numero);
-  }
-
-  /**
    * Formatea segundos en formato MM:SS.
    * @param {number} totalSegundos
    * @returns {string}
@@ -195,7 +169,6 @@ const LogicaRutinas = (() => {
     crearRutinaNueva,
     agregarNivelAEjercicio,
     eliminarNivelDeEjercicio,
-    parsearSegundosDescanso,
     formatearTiempo,
     validarRutina,
     clonarObjeto
