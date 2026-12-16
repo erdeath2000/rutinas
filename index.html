@@ -32,12 +32,15 @@
 
     <!-- Vista Principal: Lista de Rutinas -->
     <main id="vista-principal" class="vista activa">
-      <section class="barra-respaldo" aria-label="Copia de seguridad">
+      <section class="barra-respaldo" aria-label="Acciones rápidas">
+        <button type="button" id="boton-abrir-historial" class="boton-secundario boton-historial-acceso">
+          Historial
+        </button>
         <button type="button" id="boton-exportar" class="boton-secundario">
-          Exportar JSON
+          Exportar
         </button>
         <button type="button" id="boton-importar" class="boton-secundario">
-          Importar JSON
+          Importar
         </button>
         <input
           type="file"
@@ -130,6 +133,50 @@
         </button>
       </div>
     </main>
+
+    <!-- Vista de Historial de Entrenamientos -->
+    <main id="vista-historial" class="vista oculto">
+      <section id="lista-historial" class="lista-rutinas"></section>
+
+      <section id="estado-vacio-historial" class="estado-vacio oculto">
+        <div class="marca-vacio">SIN SESIONES</div>
+        <h2>Aún no hay entrenamientos guardados</h2>
+        <p>Pulsa PLAY en cualquier rutina y finalízala para registrar tu progreso, notas y niveles.</p>
+      </section>
+    </main>
+
+    <!-- Modal de Cierre de Entrenamiento (Notas y Subida de Nivel) -->
+    <div id="modal-fin-entreno" class="modal-superposicion oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-fin-entreno">
+      <div class="modal-caja">
+        <div class="modal-cabecera">
+          <h2 id="titulo-fin-entreno">Resumen de sesión</h2>
+          <span id="resumen-fin-datos" class="etiqueta-meta">00:00</span>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="nota-entreno">Nota de la sesión (técnica, sensaciones...)</label>
+          <textarea
+            id="nota-entreno"
+            rows="3"
+            placeholder="Ej. En sentadilla mejorar profundidad. Última serie muy justa."
+          ></textarea>
+        </div>
+
+        <div class="bloque-progresion">
+          <span class="etiqueta-dato">PROGRESIÓN POR EJERCICIO</span>
+          <div id="lista-preguntas-nivel" class="lista-preguntas-nivel"></div>
+        </div>
+
+        <div class="modal-acciones">
+          <button type="button" id="boton-seguir-entrenando" class="boton-fantasma">
+            Seguir
+          </button>
+          <button type="button" id="boton-confirmar-fin" class="boton-primario">
+            Guardar y salir
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts modulares -->

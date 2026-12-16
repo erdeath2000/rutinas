@@ -221,9 +221,14 @@ button:active {
 /* Lista de Rutinas (Pantalla Principal) */
 .barra-respaldo {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.2fr 1fr 1fr;
   gap: 8px;
   margin-bottom: 14px;
+}
+
+.boton-historial-acceso {
+  border-color: var(--disco);
+  color: var(--disco);
 }
 
 .lista-rutinas {
@@ -746,4 +751,226 @@ input:focus {
 
 .boton-ancho-completo {
   width: 100%;
+}
+
+/* Modal de Cierre de Entrenamiento */
+.modal-superposicion {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.82);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+@media (min-width: 520px) {
+  .modal-superposicion {
+    align-items: center;
+  }
+}
+
+.modal-caja {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background-color: var(--acero);
+  border: 1px solid var(--borde-hierro);
+  border-top: 3px solid var(--disco);
+  border-radius: var(--radio);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-cabecera h2 {
+  font-size: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+textarea {
+  width: 100%;
+  background-color: var(--caucho);
+  color: var(--tiza);
+  border: 1px solid var(--borde-hierro);
+  border-radius: var(--radio);
+  padding: 10px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--disco);
+}
+
+.bloque-progresion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lista-preguntas-nivel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fila-pregunta-nivel {
+  background-color: var(--caucho);
+  border: 1px solid var(--borde-hierro);
+  border-radius: var(--radio);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pregunta-nivel-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pregunta-nivel-info strong {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.pregunta-nivel-info span {
+  font-size: 0.75rem;
+  color: var(--ceniza);
+  font-weight: 700;
+}
+
+.pregunta-nivel-texto {
+  font-size: 0.82rem;
+  color: var(--tiza);
+}
+
+.toggle-si-no {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.boton-decision {
+  background-color: var(--acero-claro);
+  color: var(--ceniza);
+  border: 1px solid var(--borde-hierro);
+  border-radius: 3px;
+  padding: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.boton-decision.activo-si {
+  background-color: var(--verde-serie);
+  border-color: var(--verde-serie);
+  color: #0b0b0c;
+}
+
+.boton-decision.activo-no {
+  background-color: var(--disco);
+  border-color: var(--disco);
+  color: #0b0b0c;
+}
+
+.modal-acciones {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Historial de Entrenamientos */
+.tarjeta-historial {
+  background-color: var(--acero);
+  border: 1px solid var(--borde-hierro);
+  border-left: 4px solid var(--verde-serie);
+  border-radius: var(--radio);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nota-historial-caja {
+  background-color: var(--caucho);
+  border-left: 3px solid var(--disco);
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  color: var(--tiza);
+  border-radius: 2px;
+}
+
+.detalle-historial {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-hierro);
+}
+
+.bloque-ej-historial {
+  background-color: var(--caucho);
+  border: 1px solid var(--borde-hierro);
+  border-radius: 3px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bloque-ej-historial-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.badge-subio {
+  color: var(--verde-serie);
+  font-size: 0.72rem;
+}
+
+.badge-mantuvo {
+  color: var(--disco);
+  font-size: 0.72rem;
+}
+
+.fila-hist-serie {
+  display: grid;
+  grid-template-columns: 0.65fr 1fr 0.8fr 0.95fr 0.95fr 28px;
+  gap: 4px;
+  font-size: 0.78rem;
+  text-align: center;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.fila-hist-serie.ok {
+  color: var(--tiza);
+}
+
+.fila-hist-serie.pendiente {
+  color: var(--ceniza);
+  opacity: 0.65;
 }

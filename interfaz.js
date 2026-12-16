@@ -4,16 +4,21 @@
 document.addEventListener("DOMContentLoaded", () => {
   const estado = {
     rutinas: [],
+    historial: [],
     rutinaEnEdicion: null,
     esEdicion: false,
-    entrenoActivo: null
+    entrenoActivo: null,
+    decisionesSubida: new Map()
   };
 
   // Referencias del DOM
   const vistaPrincipal = document.getElementById("vista-principal");
   const vistaEditor = document.getElementById("vista-editor");
   const vistaEntrenamiento = document.getElementById("vista-entrenamiento");
+  const vistaHistorial = document.getElementById("vista-historial");
   const listaRutinasEl = document.getElementById("lista-rutinas");
+  const listaHistorialEl = document.getElementById("lista-historial");
+  const estadoVacioHistorialEl = document.getElementById("estado-vacio-historial");
   const estadoVacioEl = document.getElementById("estado-vacio");
   const tituloCabecera = document.getElementById("titulo-cabecera");
   const botonVolver = document.getElementById("boton-volver");
@@ -26,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const listaEjerciciosEditor = document.getElementById("lista-ejercicios-editor");
   const botonAgregarEjercicio = document.getElementById("boton-agregar-ejercicio");
   const botonCancelarEdicion = document.getElementById("boton-cancelar-edicion");
+  const botonAbrirHistorial = document.getElementById("boton-abrir-historial");
   const botonExportar = document.getElementById("boton-exportar");
   const botonImportar = document.getElementById("boton-importar");
   const inputImportarRutinas = document.getElementById("input-importar-rutinas");
@@ -34,6 +40,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const barraProgresoRellenoEl = document.getElementById("barra-progreso-relleno");
   const listaEjerciciosEntreno = document.getElementById("lista-ejercicios-entreno");
   const botonFinalizarEntreno = document.getElementById("boton-finalizar-entreno");
+  const modalFinEntreno = document.getElementById("modal-fin-entreno");
+  const resumenFinDatosEl = document.getElementById("resumen-fin-datos");
+  const inputNotaEntreno = document.getElementById("nota-entreno");
+  const listaPreguntasNivelEl = document.getElementById("lista-preguntas-nivel");
+  const botonSeguirEntrenando = document.getElementById("boton-seguir-entrenando");
+  const botonConfirmarFin = document.getElementById("boton-confirmar-fin");
   const contenedorToast = document.getElementById("contenedor-toast");
 
   /**
@@ -64,13 +76,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Cambia entre la vista principal, el editor y el modo entrenamiento.
-   * @param {"principal"|"editor"|"entrenamiento"} vista
+   * Cambia entre la vista principal, el editor, entrenamiento e historial.
+   * @param {"principal"|"editor"|"entrenamiento"|"historial"} vista
    */
   function cambiarVista(vista) {
     vistaPrincipal.classList.toggle("oculto", vista !== "principal");
     vistaEditor.classList.toggle("oculto", vista !== "editor");
     vistaEntrenamiento.classList.toggle("oculto", vista !== "entrenamiento");
+    vistaHistorial.classList.toggle("oculto", vista !== "historial");
 
     const enPrincipal = vista === "principal";
     botonVolver.classList.toggle("oculto", enPrincipal);
@@ -80,6 +93,8 @@ document.addEventListener("DOMContentLoaded", () => {
       tituloCabecera.textContent = estado.esEdicion ? "Editar Rutina" : "Nueva Rutina";
     } else if (vista === "entrenamiento" && estado.entrenoActivo) {
       tituloCabecera.textContent = estado.entrenoActivo.rutina.nombre;
+    } else if (vista === "historial") {
+      tituloCabecera.textContent = "Historial";
     } else {
       tituloCabecera.textContent = "Mis Rutinas";
     }
@@ -330,6 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function inicializar() {
     try {
       estado.rutinas = AlmacenamientoRutinas.obtenerRutinas();
+      estado.historial = AlmacenamientoRutinas.obtenerHistorial();
       renderizarListaRutinas();
       registrarServiceWorker();
     } catch (error) {
@@ -337,9 +353,127 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  /**
+   * Formatea una fecha ISO a texto legible en español.
+   * @param {string} fechaIso
+   * @returns {string}
+   */
+  function formatearFecha(fechaIso) {
+    try {
+      return new Date(fechaIso).toLocaleString("es-ES", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch {
+      return fechaIso;
+    }
+  }
+
+  /**
+   * Renderiza la lista de sesiones guardadas en el historial.
+   */
+  function renderizarHistorial() {
+    listaHistorialEl.innerHTML = "";
+
+    if (estado.historial.length === 0) {
+      estadoVacioHistorialEl.classList.remove("oculto");
+      return;
+    }
+
+    estadoVacioHistorialEl.classList.add("oculto");
+
+    estado.historial.forEach((sesion) => {
+      let totalSeries = 0;
+      let seriesOk = 0;
+      sesion.ejercicios.forEach((ej) => {
+        totalSeries += ej.series.length;
+        seriesOk += ej.series.filter((s) => s.completada).length;
+      });
+
+      const detalleHtml = sesion.ejercicios
+        .map((ej) => {
+          const badge = ej.subioNivel
+            ? `<span class="badge-subio">▲ SUBIÓ A NIVEL ${ej.nivelUsado + 1}</span>`
+            : `<span class="badge-mantuvo">● MANTIENE NIVEL ${ej.nivelUsado}</span>`;
+
+          const seriesHtml = ej.series
+            .map(
+              (s) => `
+              <div class="fila-hist-serie ${s.completada ? "ok" : "pendiente"}">
+                <span>${escaparHtml(s.serie)}</span>
+                <span>${escaparHtml(s.peso || "-")}</span>
+                <span>${escaparHtml(s.repeticiones || "-")}</span>
+                <span>${escaparHtml(s.duracion || "-")}</span>
+                <span>${escaparHtml(s.descanso || "-")}</span>
+                <span>${s.completada ? "✓" : "—"}</span>
+              </div>
+            `
+            )
+            .join("");
+
+          return `
+            <div class="bloque-ej-historial">
+              <div class="bloque-ej-historial-cabecera">
+                <span>${escaparHtml(ej.nombre)} (Nivel ${ej.nivelUsado})</span>
+                ${badge}
+              </div>
+              <div class="cabecera-entreno-tabla">
+                <span>Serie</span>
+                <span>Peso</span>
+                <span>Reps</span>
+                <span>Durac.</span>
+                <span>Desc.</span>
+                <span>Ok</span>
+              </div>
+              ${seriesHtml}
+            </div>
+          `;
+        })
+        .join("");
+
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "tarjeta-historial";
+      tarjeta.innerHTML = `
+        <div class="tarjeta-rutina-cabecera">
+          <div>
+            <h2 class="tarjeta-rutina-titulo">${escaparHtml(sesion.nombreRutina)}</h2>
+            <p class="tarjeta-rutina-descripcion">${escaparHtml(formatearFecha(sesion.fecha))}</p>
+          </div>
+        </div>
+        <div class="tarjeta-rutina-meta">
+          <span class="etiqueta-meta">${escaparHtml(sesion.duracion)}</span>
+          <span class="etiqueta-meta">${seriesOk} / ${totalSeries} series</span>
+        </div>
+        ${
+          sesion.nota
+            ? `<div class="nota-historial-caja">${escaparHtml(sesion.nota)}</div>`
+            : ""
+        }
+        <div class="detalle-historial">${detalleHtml}</div>
+        <div class="tarjeta-rutina-acciones">
+          <button type="button" class="boton-secundario" data-accion="editar-nota" data-id="${sesion.id}">
+            ${sesion.nota ? "Editar nota" : "+ Añadir nota"}
+          </button>
+          <button type="button" class="boton-peligro-suave" data-accion="eliminar-historial" data-id="${sesion.id}">
+            Eliminar
+          </button>
+        </div>
+      `;
+
+      listaHistorialEl.appendChild(tarjeta);
+    });
+  }
+
   // Eventos de navegación y creación
   botonNuevaCabecera.addEventListener("click", () => abrirEditor(null));
   botonCrearPrimera.addEventListener("click", () => abrirEditor(null));
+  botonAbrirHistorial.addEventListener("click", () => {
+    renderizarHistorial();
+    cambiarVista("historial");
+  });
 
   /**
    * Detiene el cronómetro activo de la sesión.
@@ -466,7 +600,12 @@ document.addEventListener("DOMContentLoaded", () => {
       detenerCronometroEntreno();
       const nivelesSeleccionados = new Map();
       rutina.ejercicios.forEach((ej) => {
-        nivelesSeleccionados.set(ej.id, ej.niveles[0]?.numero || 1);
+        const nivelPreferido = ej.nivelActivo || ej.niveles[0]?.numero || 1;
+        const existeNivel = ej.niveles.some((n) => n.numero === nivelPreferido);
+        nivelesSeleccionados.set(
+          ej.id,
+          existeNivel ? nivelPreferido : (ej.niveles[0]?.numero || 1)
+        );
       });
 
       estado.entrenoActivo = {
@@ -675,10 +814,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Exportar rutinas a archivo JSON
+  // Exportar rutinas e historial a archivo JSON
   botonExportar.addEventListener("click", () => {
     try {
-      const contenidoJson = AlmacenamientoRutinas.exportarRutinasComoJson(estado.rutinas);
+      const contenidoJson = AlmacenamientoRutinas.exportarRutinasComoJson(
+        estado.rutinas,
+        estado.historial
+      );
       const blob = new Blob([contenidoJson], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const fecha = new Date().toISOString().slice(0, 10);
@@ -697,7 +839,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Abrir selector de archivo para importar rutinas
+  // Abrir selector de archivo para importar rutinas e historial
   botonImportar.addEventListener("click", () => {
     inputImportarRutinas.value = "";
     inputImportarRutinas.click();
@@ -709,13 +851,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const texto = await archivo.text();
-      const rutinasImportadas = AlmacenamientoRutinas.parsearArchivoRutinas(texto);
+      const { rutinas: rutinasImportadas, historial: historialImportado } =
+        AlmacenamientoRutinas.parsearArchivoRutinas(texto);
 
-      estado.rutinas = AlmacenamientoRutinas.combinarRutinas(
+      estado.rutinas = AlmacenamientoRutinas.combinarPorId(
         estado.rutinas,
         rutinasImportadas
       );
       AlmacenamientoRutinas.guardarRutinas(estado.rutinas);
+
+      if (historialImportado.length > 0) {
+        estado.historial = AlmacenamientoRutinas.combinarPorId(
+          estado.historial,
+          historialImportado
+        ).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+        AlmacenamientoRutinas.guardarHistorial(estado.historial);
+      }
+
       renderizarListaRutinas();
 
       mostrarNotificacion(
@@ -728,6 +880,53 @@ document.addEventListener("DOMContentLoaded", () => {
       mostrarNotificacion(error.message, "error");
     }
   });
+
+  /**
+   * Renderiza las preguntas de subida de nivel dentro del modal de cierre.
+   */
+  function renderizarPreguntasSubidaNivel() {
+    if (!estado.entrenoActivo) return;
+    listaPreguntasNivelEl.innerHTML = "";
+
+    estado.entrenoActivo.rutina.ejercicios.forEach((ej) => {
+      const nivelActual =
+        estado.entrenoActivo.nivelesSeleccionados.get(ej.id) ||
+        ej.niveles[0]?.numero ||
+        1;
+      const decision = estado.decisionesSubida.get(ej.id) === true;
+
+      const fila = document.createElement("div");
+      fila.className = "fila-pregunta-nivel";
+      fila.innerHTML = `
+        <div class="pregunta-nivel-info">
+          <strong>${escaparHtml(ej.nombre)}</strong>
+          <span>Actual: Nivel ${nivelActual}</span>
+        </div>
+        <p class="pregunta-nivel-texto">¿Subimos el nivel en la próxima sesión?</p>
+        <div class="toggle-si-no">
+          <button
+            type="button"
+            class="boton-decision ${decision ? "activo-si" : ""}"
+            data-accion="decision-nivel"
+            data-ejercicio-id="${ej.id}"
+            data-valor="si"
+          >
+            Sí (Nivel ${nivelActual + 1})
+          </button>
+          <button
+            type="button"
+            class="boton-decision ${!decision ? "activo-no" : ""}"
+            data-accion="decision-nivel"
+            data-ejercicio-id="${ej.id}"
+            data-valor="no"
+          >
+            No (Nivel ${nivelActual})
+          </button>
+        </div>
+      `;
+      listaPreguntasNivelEl.appendChild(fila);
+    });
+  }
 
   // Eventos del modo entrenamiento activo
   listaEjerciciosEntreno.addEventListener("click", (evento) => {
@@ -755,11 +954,96 @@ document.addEventListener("DOMContentLoaded", () => {
 
   botonFinalizarEntreno.addEventListener("click", () => {
     if (!estado.entrenoActivo) return;
-    const tiempoTotal = cronometroSesionEl.textContent;
-    detenerCronometroEntreno();
-    estado.entrenoActivo = null;
-    cambiarVista("principal");
-    mostrarNotificacion(`Entrenamiento finalizado (${tiempoTotal}).`, "exito");
+    estado.decisionesSubida = new Map();
+    estado.entrenoActivo.rutina.ejercicios.forEach((ej) => {
+      estado.decisionesSubida.set(ej.id, false);
+    });
+    resumenFinDatosEl.textContent = `${cronometroSesionEl.textContent} · ${contadorSeriesEl.textContent}`;
+    inputNotaEntreno.value = "";
+    renderizarPreguntasSubidaNivel();
+    modalFinEntreno.classList.remove("oculto");
+  });
+
+  listaPreguntasNivelEl.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("button[data-accion='decision-nivel']");
+    if (!boton) return;
+    const { ejercicioId, valor } = boton.dataset;
+    estado.decisionesSubida.set(ejercicioId, valor === "si");
+    renderizarPreguntasSubidaNivel();
+  });
+
+  botonSeguirEntrenando.addEventListener("click", () => {
+    modalFinEntreno.classList.add("oculto");
+  });
+
+  botonConfirmarFin.addEventListener("click", () => {
+    if (!estado.entrenoActivo) return;
+
+    try {
+      const tiempoTotal = cronometroSesionEl.textContent;
+      const registro = LogicaRutinas.crearRegistroHistorial(
+        estado.entrenoActivo,
+        tiempoTotal,
+        inputNotaEntreno.value,
+        estado.decisionesSubida
+      );
+
+      // Guardar en historial (más reciente primero)
+      estado.historial.unshift(registro);
+      AlmacenamientoRutinas.guardarHistorial(estado.historial);
+
+      // Aplicar progresión de niveles en la rutina guardada
+      const rutinaOriginal = estado.rutinas.find(
+        (r) => r.id === estado.entrenoActivo.rutina.id
+      );
+      if (rutinaOriginal) {
+        LogicaRutinas.aplicarProgresionNiveles(
+          rutinaOriginal,
+          estado.entrenoActivo.nivelesSeleccionados,
+          estado.decisionesSubida
+        );
+        AlmacenamientoRutinas.guardarRutinas(estado.rutinas);
+      }
+
+      detenerCronometroEntreno();
+      estado.entrenoActivo = null;
+      modalFinEntreno.classList.add("oculto");
+      renderizarListaRutinas();
+      cambiarVista("principal");
+      mostrarNotificacion(`Sesión guardada en historial (${tiempoTotal}).`, "exito");
+    } catch (error) {
+      mostrarNotificacion(error.message || "No se pudo guardar el historial.", "error");
+    }
+  });
+
+  // Eventos dentro del Historial (editar nota / eliminar sesión)
+  listaHistorialEl.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("button[data-accion]");
+    if (!boton) return;
+
+    const { accion, id } = boton.dataset;
+
+    try {
+      if (accion === "editar-nota") {
+        const sesion = estado.historial.find((s) => s.id === id);
+        if (!sesion) return;
+        const nuevaNota = window.prompt("Nota de la sesión:", sesion.nota || "");
+        if (nuevaNota === null) return;
+        sesion.nota = nuevaNota.trim();
+        AlmacenamientoRutinas.guardarHistorial(estado.historial);
+        renderizarHistorial();
+        mostrarNotificacion("Nota actualizada.", "exito");
+      } else if (accion === "eliminar-historial") {
+        const confirmar = window.confirm("¿Eliminar esta sesión del historial?");
+        if (!confirmar) return;
+        estado.historial = estado.historial.filter((s) => s.id !== id);
+        AlmacenamientoRutinas.guardarHistorial(estado.historial);
+        renderizarHistorial();
+        mostrarNotificacion("Sesión eliminada del historial.", "exito");
+      }
+    } catch (error) {
+      mostrarNotificacion(error.message, "error");
+    }
   });
 
   inicializar();

@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = "rutinas-gym-v5";
+const NOMBRE_CACHE = "rutinas-gym-v6";
 const ARCHIVOS_ESTATICOS = [
   "./",
   "./index.html",

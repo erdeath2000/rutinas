@@ -3,71 +3,96 @@
  */
 const AlmacenamientoRutinas = (() => {
   const CLAVE_ALMACENAMIENTO = "app_rutinas_ejercicios_v1";
+  const CLAVE_HISTORIAL = "app_rutinas_historial_v1";
 
   /**
-   * Obtiene todas las rutinas almacenadas en localStorage.
-   * @returns {Array} Lista de rutinas.
+   * Lee un arreglo desde localStorage de forma segura.
+   * @param {string} clave
+   * @param {string} mensajeError
+   * @returns {Array}
    */
-  function obtenerRutinas() {
+  function leerLista(clave, mensajeError) {
     try {
-      const datosCrudos = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+      const datosCrudos = localStorage.getItem(clave);
       if (!datosCrudos) {
         return [];
       }
-      const rutinas = JSON.parse(datosCrudos);
-      return Array.isArray(rutinas) ? rutinas : [];
+      const lista = JSON.parse(datosCrudos);
+      return Array.isArray(lista) ? lista : [];
     } catch (error) {
-      console.error("Error al leer las rutinas:", error);
-      throw new Error("No se pudieron cargar las rutinas guardadas.");
+      console.error(mensajeError, error);
+      throw new Error(mensajeError);
     }
   }
 
   /**
-   * Guarda la lista completa de rutinas en localStorage.
-   * @param {Array} rutinas - Lista de rutinas a persistir.
+   * Guarda un arreglo en localStorage de forma segura.
+   * @param {string} clave
+   * @param {Array} lista
+   * @param {string} mensajeError
    */
-  function guardarRutinas(rutinas) {
+  function guardarLista(clave, lista, mensajeError) {
     try {
-      if (!Array.isArray(rutinas)) {
-        throw new Error("El formato de rutinas no es válido.");
+      if (!Array.isArray(lista)) {
+        throw new Error("El formato de datos no es válido.");
       }
-      localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(rutinas));
+      localStorage.setItem(clave, JSON.stringify(lista));
     } catch (error) {
-      console.error("Error al guardar las rutinas:", error);
-      throw new Error("No se pudieron guardar los cambios en el dispositivo.");
+      console.error(mensajeError, error);
+      throw new Error(mensajeError);
     }
   }
 
+  function obtenerRutinas() {
+    return leerLista(CLAVE_ALMACENAMIENTO, "No se pudieron cargar las rutinas guardadas.");
+  }
+
+  function guardarRutinas(rutinas) {
+    guardarLista(CLAVE_ALMACENAMIENTO, rutinas, "No se pudieron guardar las rutinas en el dispositivo.");
+  }
+
+  function obtenerHistorial() {
+    return leerLista(CLAVE_HISTORIAL, "No se pudo cargar el historial de entrenamientos.");
+  }
+
+  function guardarHistorial(historial) {
+    guardarLista(CLAVE_HISTORIAL, historial, "No se pudo guardar el historial en el dispositivo.");
+  }
+
   /**
-   * Convierte la lista de rutinas a texto JSON listo para descargar.
+   * Convierte rutinas e historial a texto JSON listo para descargar.
    * @param {Array} rutinas
+   * @param {Array} historial
    * @returns {string}
    */
-  function exportarRutinasComoJson(rutinas) {
+  function exportarRutinasComoJson(rutinas, historial = []) {
     try {
-      if (!Array.isArray(rutinas) || rutinas.length === 0) {
-        throw new Error("No hay rutinas para exportar.");
+      if ((!Array.isArray(rutinas) || rutinas.length === 0) && historial.length === 0) {
+        throw new Error("No hay rutinas ni historial para exportar.");
       }
-      return JSON.stringify(rutinas, null, 2);
+      return JSON.stringify({ version: 2, rutinas, historial }, null, 2);
     } catch (error) {
-      console.error("Error al exportar rutinas:", error);
+      console.error("Error al exportar respaldo:", error);
       throw error;
     }
   }
 
   /**
-   * Valida y parsea un archivo JSON de respaldo de rutinas.
+   * Valida y parsea un archivo JSON de respaldo (soporta v1 array y v2 objeto).
    * @param {string} textoJson
-   * @returns {Array}
+   * @returns {{ rutinas: Array, historial: Array }}
    */
   function parsearArchivoRutinas(textoJson) {
     try {
       const datos = JSON.parse(textoJson);
-      if (!Array.isArray(datos)) {
+      const rutinas = Array.isArray(datos) ? datos : datos?.rutinas;
+      const historial = Array.isArray(datos) ? [] : (Array.isArray(datos?.historial) ? datos.historial : []);
+
+      if (!Array.isArray(rutinas)) {
         throw new Error("El archivo no contiene una lista válida de rutinas.");
       }
 
-      const estructuraValida = datos.every(
+      const estructuraValida = rutinas.every(
         (r) =>
           r &&
           typeof r.id === "string" &&
@@ -79,32 +104,34 @@ const AlmacenamientoRutinas = (() => {
         throw new Error("El formato del archivo no corresponde a rutinas válidas.");
       }
 
-      return datos;
+      return { rutinas, historial };
     } catch (error) {
-      console.error("Error al importar rutinas:", error);
+      console.error("Error al importar respaldo:", error);
       throw new Error(error.message || "No se pudo leer el archivo JSON.");
     }
   }
 
   /**
-   * Combina rutinas actuales con las importadas sin perder las existentes.
-   * Si coincide el id, se actualiza con la versión importada.
+   * Combina dos listas por id sin perder elementos existentes.
    * @param {Array} actuales
    * @param {Array} importadas
    * @returns {Array}
    */
-  function combinarRutinas(actuales, importadas) {
+  function combinarPorId(actuales, importadas) {
     const mapa = new Map();
-    actuales.forEach((rutina) => mapa.set(rutina.id, rutina));
-    importadas.forEach((rutina) => mapa.set(rutina.id, rutina));
+    actuales.forEach((item) => mapa.set(item.id, item));
+    importadas.forEach((item) => mapa.set(item.id, item));
     return Array.from(mapa.values());
   }
 
   return {
     obtenerRutinas,
     guardarRutinas,
+    obtenerHistorial,
+    guardarHistorial,
     exportarRutinasComoJson,
     parsearArchivoRutinas,
-    combinarRutinas
+    combinarRutinas: combinarPorId,
+    combinarPorId
   };
 })();

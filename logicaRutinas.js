@@ -154,6 +154,87 @@ const LogicaRutinas = (() => {
   }
 
   /**
+   * Actualiza el nivel por defecto de cada ejercicio para la próxima sesión.
+   * Si se decide subir y el siguiente nivel no existe, lo crea copiando las filas actuales.
+   * @param {Object} rutina
+   * @param {Map<string, number>} nivelesUsados
+   * @param {Map<string, boolean>} decisionesSubida
+   */
+  function aplicarProgresionNiveles(rutina, nivelesUsados, decisionesSubida) {
+    rutina.ejercicios.forEach((ej) => {
+      const nivelUsado = nivelesUsados.get(ej.id) || ej.nivelActivo || ej.niveles[0]?.numero || 1;
+      const sube = decisionesSubida.get(ej.id) === true;
+
+      if (!sube) {
+        ej.nivelActivo = nivelUsado;
+        return;
+      }
+
+      const siguienteNumero = nivelUsado + 1;
+      const existeSiguiente = ej.niveles.some((n) => n.numero === siguienteNumero);
+
+      if (!existeSiguiente) {
+        const nivelBase = ej.niveles.find((n) => n.numero === nivelUsado) || ej.niveles[ej.niveles.length - 1];
+        const filasCopiadas = nivelBase
+          ? clonarObjeto(nivelBase.filas)
+          : [crearFilaVacia("1")];
+        ej.niveles.push({
+          numero: siguienteNumero,
+          filas: filasCopiadas
+        });
+      }
+
+      ej.nivelActivo = siguienteNumero;
+    });
+    rutina.fechaActualizacion = new Date().toISOString();
+  }
+
+  /**
+   * Construye el registro completo de un entrenamiento finalizado para el historial.
+   * @param {Object} entrenoActivo
+   * @param {string} duracionTexto
+   * @param {string} nota
+   * @param {Map<string, boolean>} decisionesSubida
+   * @returns {Object}
+   */
+  function crearRegistroHistorial(entrenoActivo, duracionTexto, nota, decisionesSubida) {
+    const ejerciciosHistorial = entrenoActivo.rutina.ejercicios.map((ej) => {
+      const nivelNum = entrenoActivo.nivelesSeleccionados.get(ej.id) || ej.niveles[0]?.numero || 1;
+      const nivel = ej.niveles.find((n) => n.numero === nivelNum) || ej.niveles[0];
+
+      const series = (nivel?.filas || []).map((fila, idx) => {
+        const clave = `${ej.id}_n${nivel.numero}_f${idx}`;
+        return {
+          serie: fila.serie || String(idx + 1),
+          peso: fila.peso || "",
+          repeticiones: fila.repeticiones || "",
+          duracion: fila.duracion || "",
+          descanso: fila.descanso || "",
+          completada: entrenoActivo.completadas.has(clave)
+        };
+      });
+
+      return {
+        ejercicioId: ej.id,
+        nombre: ej.nombre,
+        nivelUsado: nivelNum,
+        subioNivel: decisionesSubida.get(ej.id) === true,
+        series
+      };
+    });
+
+    return {
+      id: generarId("hist"),
+      rutinaId: entrenoActivo.rutina.id,
+      nombreRutina: entrenoActivo.rutina.nombre,
+      fecha: new Date().toISOString(),
+      duracion: duracionTexto,
+      nota: (nota || "").trim(),
+      ejercicios: ejerciciosHistorial
+    };
+  }
+
+  /**
    * Crea una copia profunda de un objeto para evitar mutaciones accidentales al editar.
    * @param {Object} objeto
    * @returns {Object}
@@ -170,6 +251,8 @@ const LogicaRutinas = (() => {
     agregarNivelAEjercicio,
     eliminarNivelDeEjercicio,
     formatearTiempo,
+    aplicarProgresionNiveles,
+    crearRegistroHistorial,
     validarRutina,
     clonarObjeto
   };
