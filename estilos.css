@@ -605,6 +605,9 @@ input:focus {
 }
 
 .panel-progreso-entreno {
+  position: sticky;
+  top: 60px;
+  z-index: 20;
   background-color: var(--acero);
   border: 1px solid var(--borde-hierro);
   border-left: 4px solid var(--disco);
@@ -614,12 +617,14 @@ input:focus {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
 }
 
 .progreso-datos-fila {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
+  gap: 12px;
 }
 
 .progreso-series-derecha {
@@ -635,8 +640,15 @@ input:focus {
 }
 
 .valor-cronometro {
-  font-size: 1.25rem;
+  font-size: clamp(2.2rem, 10vw, 3.1rem);
+  line-height: 1;
   font-weight: 900;
+  letter-spacing: 0.03em;
+  color: var(--disco);
+}
+
+.progreso-series-derecha .valor-cronometro {
+  font-size: clamp(1.35rem, 5vw, 1.75rem);
   color: var(--tiza);
 }
 

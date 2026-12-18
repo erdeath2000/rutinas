@@ -333,7 +333,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     try {
-      await navigator.serviceWorker.register("./sw.js");
+      const teniaControlador = Boolean(navigator.serviceWorker.controller);
+      const registro = await navigator.serviceWorker.register("./sw.js");
+      registro.update();
+
+      if (teniaControlador) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          window.location.reload();
+        });
+      }
     } catch (error) {
       console.error("No se pudo registrar el Service Worker:", error);
     }

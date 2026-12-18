@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = "rutinas-gym-v6";
+const NOMBRE_CACHE = "rutinas-gym-v8";
 const ARCHIVOS_ESTATICOS = [
   "./",
   "./index.html",
@@ -50,13 +50,19 @@ self.addEventListener("fetch", (evento) => {
   evento.respondWith(
     (async () => {
       try {
+        // Red primero: si hay internet siempre descarga la última versión y actualiza caché
+        const respuestaRed = await fetch(evento.request, { cache: "no-cache" });
+        if (respuestaRed && respuestaRed.ok) {
+          const cache = await caches.open(NOMBRE_CACHE);
+          cache.put(evento.request, respuestaRed.clone());
+        }
+        return respuestaRed;
+      } catch (error) {
+        // Sin conexión: responde desde la caché local
         const respuestaCache = await caches.match(evento.request);
         if (respuestaCache) {
           return respuestaCache;
         }
-        return await fetch(evento.request);
-      } catch (error) {
-        // Si falla la red y no está en caché, devolvemos el index como respaldo
         return caches.match("./index.html");
       }
     })()
